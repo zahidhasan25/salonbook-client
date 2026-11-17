@@ -1,6 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { api } from '@/lib/api';
+import { authClient } from '@/lib/auth-client';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/components/Toast';
 
@@ -16,7 +17,11 @@ export default function ProfilePage() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); setBusy(true);
     try {
-      await api.patch('/auth/profile', { name, image: image || undefined, phone: phone || undefined });
+      // Name + image go through Better Auth; phone via the profile endpoint.
+      // Role / blocked status are never sent.
+      const { error } = await authClient.updateUser({ name, image: image || undefined });
+      if (error) throw new Error(error.message || 'Could not update profile.');
+      await api.patch('/auth/profile', { phone: phone || undefined });
       toast('success', 'Profile updated successfully.');
       await refresh();
     } catch (err: any) { toast('error', err?.message || 'Could not update profile.'); }

@@ -7,7 +7,7 @@ SalonBook is a salon appointment booking platform. Customers explore salon servi
 - Public home page with banner, featured services (live from the API), service categories and a Why Choose Us section
 - Browse Services with search by name, category filter and price sorting (low → high / high → low)
 - Protected service details page with appointment booking (date + predefined time slots + optional message)
-- Better-Auth-style JWT authentication: email/password sign up & sign in, Google login, role-based redirect
+- Real Better Auth authentication: email/password sign up & sign in, Google login, role-based redirect — session-cookie based (no JWT, no token in localStorage)
 - Customer dashboard: overview stats, My Appointments (view details, cancel pending, Pay Now via Stripe Checkout), My Profile
 - Admin dashboard: overview stats, Manage Services (add/edit with image file upload, delete, activate/deactivate), Manage Appointments (confirm/cancel), Manage Users (block/unblock), Transactions (read-only), My Profile
 - Role-based route guards on the client, with server-side role verification on every protected API
@@ -17,7 +17,7 @@ SalonBook is a salon appointment booking platform. Customers explore salon servi
 
 - Next.js 14 (App Router) + TypeScript + React 18
 - Tailwind CSS 3
-- REST API via `fetch` (JWT in `Authorization: Bearer` header, token in `localStorage`)
+- REST API via `fetch` with `credentials: "include"` (Better Auth session cookie; no `Authorization` header)
 - Stripe Checkout (redirect) — payment status is updated only by the verified Stripe webhook on the server
 
 ## Installation Instructions

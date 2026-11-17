@@ -2,8 +2,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { api } from '@/lib/api';
-import { useAuth } from '@/context/AuthContext';
+import { useAuth, PASSWORD_RULE_MESSAGE } from '@/context/AuthContext';
 import { useToast } from '@/components/Toast';
 
 function validPassword(p: string) {
@@ -16,38 +15,29 @@ export default function SignUpPage() {
   const [password, setPassword] = useState('');
   const [image, setImage] = useState('');
   const [busy, setBusy] = useState(false);
-  const { login } = useAuth();
+  const { register, loginWithGoogle } = useAuth();
   const { toast } = useToast();
   const router = useRouter();
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validPassword(password)) {
-      toast('error', 'Password must be at least 6 characters with one uppercase and one lowercase letter.');
+      toast('error', PASSWORD_RULE_MESSAGE);
       return;
     }
     setBusy(true);
     try {
-      const res = await api.post<{ token: string; user: any }>('/auth/register', { name, email, password, image: image || undefined });
-      login(res.token, res.user);
+      await register(name, email, password, image || undefined);
       toast('success', 'Account created — welcome to SalonBook!');
       router.push('/dashboard');
     } catch (err: any) { toast('error', err?.message || 'Registration failed.'); }
     finally { setBusy(false); }
   };
 
-
   const google = async () => {
     setBusy(true);
     try {
-      // Demo Google sign-in (see Sign In page): sends a demo Google profile to
-      // POST /api/auth/google. Production wiring uses Google Identity Services.
-      const res = await api.post<{ token: string; user: any }>('/auth/google', {
-        email: 'demo.google@example.com', name: 'Google Demo User', image: '',
-      });
-      login(res.token, res.user);
-      toast('success', `Welcome, ${res.user.name}!`);
-      router.push('/dashboard');
+      await loginWithGoogle();
     } catch (err: any) {
       toast('error', err?.message || 'Google sign-up is not available right now. Please sign up with email and password.');
     } finally { setBusy(false); }
@@ -71,7 +61,7 @@ export default function SignUpPage() {
           <button disabled={busy} className="w-full rounded-lg bg-rose-600 px-4 py-3 font-semibold text-white hover:bg-rose-700 disabled:opacity-60">{busy ? 'Creating account…' : 'Sign Up'}</button>
         </form>
         <div className="my-5 flex items-center gap-3 text-xs text-slate-400"><span className="h-px flex-1 bg-slate-200" />or<span className="h-px flex-1 bg-slate-200" /></div>
-        <button onClick={google} disabled={busy} className="w-full rounded-lg border border-slate-300 px-4 py-3 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60">Continue with Google (demo)</button>
+        <button onClick={google} disabled={busy} className="w-full rounded-lg border border-slate-300 px-4 py-3 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60">Continue with Google</button>
         <p className="mt-5 text-center text-sm text-slate-500">Already have an account? <Link href="/signin" className="font-semibold text-rose-700">Sign in</Link></p>
         <p className="mt-3 text-center text-xs text-slate-400">Admin accounts are assigned securely by the salon — public registration creates customer accounts only.</p>
       </div>

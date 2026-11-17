@@ -29,7 +29,7 @@ interface AuthState {
   user: User | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<User>;
-  register: (name: string, email: string, password: string) => Promise<User>;
+  register: (name: string, email: string, password: string, image?: string) => Promise<User>;
   loginWithGoogle: () => Promise<void>;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
@@ -98,11 +98,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return u ? sessionUserToAppUser(u) : (user as User);
   };
 
-  const register = async (name: string, email: string, password: string): Promise<User> => {
+  const register = async (name: string, email: string, password: string, image?: string): Promise<User> => {
     if (!validPassword(password)) throw new Error(PASSWORD_RULE_MESSAGE);
     const { data, error } = await authClient.signUp.email({ name, email, password });
     if (error) throw new Error(error.message || 'Registration failed.');
     await refresh();
+    // Better Auth sign-up takes no profile image — set it right after, if given.
+    if (image) {
+      try { await authClient.updateUser({ image }); await refresh(); } catch { /* image is optional */ }
+    }
     const u = (data as any)?.user;
     return u ? sessionUserToAppUser(u) : (user as User);
   };
