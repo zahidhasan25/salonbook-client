@@ -1,6 +1,6 @@
 // SalonBook API client — fetch wrapper for the session-cookie API.
 // Auth is a Better Auth session cookie: every request sends
-// credentials:"include" and NO Authorization header / no localStorage token.
+// credentials:"include" and NO Authorization header.
 export const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
 
 export class ApiError extends Error {
