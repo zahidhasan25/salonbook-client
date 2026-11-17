@@ -17,7 +17,7 @@ function DetailsInner() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [date, setDate] = useState('');
-  const [slot, setSlot] = useState(TIME_SLOTS[0]);
+  const [slot, setSlot] = useState<string>(TIME_SLOTS[0]);
   const [message, setMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const today = new Date().toISOString().split('T')[0];
