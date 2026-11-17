@@ -1,15 +1,7 @@
-// SalonBook API client — fetch wrapper with JWT from localStorage.
+// SalonBook API client — fetch wrapper for the session-cookie API.
+// Auth is a Better Auth session cookie: every request sends
+// credentials:"include" and NO Authorization header / no localStorage token.
 export const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
-export const TOKEN_KEY = 'salonbook_token';
-
-export function getToken(): string | null {
-  if (typeof window === 'undefined') return null;
-  return localStorage.getItem(TOKEN_KEY);
-}
-export function setToken(t: string | null) {
-  if (typeof window === 'undefined') return;
-  if (t) localStorage.setItem(TOKEN_KEY, t); else localStorage.removeItem(TOKEN_KEY);
-}
 
 export class ApiError extends Error {
   status: number;
@@ -17,14 +9,19 @@ export class ApiError extends Error {
 }
 
 async function request<T>(path: string, opts: RequestInit = {}): Promise<T> {
-  const token = getToken();
   const headers: Record<string, string> = {};
   if (!(opts.body instanceof FormData)) headers['Content-Type'] = 'application/json';
-  if (token) headers['Authorization'] = `Bearer ${token}`;
-  const res = await fetch(`${API_URL}${path}`, { ...opts, headers: { ...headers, ...(opts.headers as Record<string,string> || {}) } });
+  const res = await fetch(`${API_URL}${path}`, {
+    ...opts,
+    credentials: 'include',
+    headers: { ...headers, ...(opts.headers as Record<string, string> || {}) },
+  });
   let data: any = null;
   try { data = await res.json(); } catch { /* empty body */ }
   if (!res.ok) {
+    if (res.status === 401 && typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('salonbook:unauthorized'));
+    }
     const msg = data?.message || data?.error || `Request failed (${res.status})`;
     throw new ApiError(res.status, msg);
   }

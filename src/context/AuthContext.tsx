@@ -1,36 +1,131 @@
 'use client';
 import { createContext, useContext, useEffect, useState, useCallback, ReactNode } from 'react';
-import { api, setToken, getToken, User } from '@/lib/api';
+import { authClient, useSession } from '@/lib/auth-client';
+import { api, User } from '@/lib/api';
+
+function validPassword(p: string) {
+  return p.length >= 6 && /[A-Z]/.test(p) && /[a-z]/.test(p);
+}
+export const PASSWORD_RULE_MESSAGE =
+  'Password must be at least 6 characters with one uppercase and one lowercase letter.';
+
+// Map a Better Auth session user onto the app's User shape.
+// The server returns role / isBlocked / phone as additional user fields;
+// /auth/me is the canonical source (it also carries the Mongo _id).
+function sessionUserToAppUser(su: any): User {
+  return {
+    _id: su.id || su._id || '',
+    name: su.name || '',
+    email: su.email || '',
+    image: su.image || undefined,
+    phone: su.phone || undefined,
+    role: su.role === 'admin' ? 'admin' : 'customer',
+    isBlocked: Boolean(su.isBlocked),
+    createdAt: su.createdAt,
+  };
+}
 
 interface AuthState {
-  user: User | null; token: string | null; loading: boolean;
-  login: (token: string, user: User) => void;
-  logout: () => void;
+  user: User | null;
+  loading: boolean;
+  login: (email: string, password: string) => Promise<User>;
+  register: (name: string, email: string, password: string) => Promise<User>;
+  loginWithGoogle: () => Promise<void>;
+  logout: () => Promise<void>;
   refresh: () => Promise<void>;
 }
-const AuthContext = createContext<AuthState>({ user: null, token: null, loading: true, login: () => {}, logout: () => {}, refresh: async () => {} });
+
+const AuthContext = createContext<AuthState>({
+  user: null,
+  loading: true,
+  login: async () => { throw new Error('Auth not ready'); },
+  register: async () => { throw new Error('Auth not ready'); },
+  loginWithGoogle: async () => {},
+  logout: async () => {},
+  refresh: async () => {},
+});
 export const useAuth = () => useContext(AuthContext);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const { data: session, isPending, refetch } = useSession();
   const [user, setUser] = useState<User | null>(null);
-  const [token, setTokenState] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
+  // Enrich the session user from GET /auth/me (canonical role / _id / phone).
+  // Falls back to the session user itself if /auth/me is unavailable.
   const refresh = useCallback(async () => {
-    const t = getToken();
-    if (!t) { setUser(null); setTokenState(null); setLoading(false); return; }
+    const { data } = await refetch();
+    const su = (data as any)?.user;
+    if (!su) { setUser(null); return; }
     try {
       const res = await api.get<{ user: User }>('/auth/me');
-      setUser(res.user); setTokenState(t);
+      setUser(res.user);
     } catch {
-      setToken(null); setUser(null); setTokenState(null);
-    } finally { setLoading(false); }
-  }, []);
+      setUser(sessionUserToAppUser(su));
+    }
+  }, [refetch]);
 
-  useEffect(() => { refresh(); }, [refresh]);
+  useEffect(() => {
+    if (isPending) return;
+    if (!session?.user) { setUser(null); setLoading(false); return; }
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await api.get<{ user: User }>('/auth/me');
+        if (!cancelled) setUser(res.user);
+      } catch {
+        if (!cancelled) setUser(sessionUserToAppUser((session as any).user));
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session, isPending]);
 
-  const login = (t: string, u: User) => { setToken(t); setTokenState(t); setUser(u); };
-  const logout = () => { setToken(null); setTokenState(null); setUser(null); };
+  // A 401 from any API call means the session is gone — re-check it.
+  useEffect(() => {
+    const onUnauth = () => { refresh(); };
+    window.addEventListener('salonbook:unauthorized', onUnauth);
+    return () => window.removeEventListener('salonbook:unauthorized', onUnauth);
+  }, [refresh]);
 
-  return <AuthContext.Provider value={{ user, token, loading, login, logout, refresh }}>{children}</AuthContext.Provider>;
+  const login = async (email: string, password: string): Promise<User> => {
+    const { data, error } = await authClient.signIn.email({ email, password });
+    if (error) throw new Error(error.message || 'Sign in failed. Check your email and password.');
+    await refresh();
+    const u = (data as any)?.user;
+    return u ? sessionUserToAppUser(u) : (user as User);
+  };
+
+  const register = async (name: string, email: string, password: string): Promise<User> => {
+    if (!validPassword(password)) throw new Error(PASSWORD_RULE_MESSAGE);
+    const { data, error } = await authClient.signUp.email({ name, email, password });
+    if (error) throw new Error(error.message || 'Registration failed.');
+    await refresh();
+    const u = (data as any)?.user;
+    return u ? sessionUserToAppUser(u) : (user as User);
+  };
+
+  const loginWithGoogle = async () => {
+    const { error } = await authClient.signIn.social({
+      provider: 'google',
+      callbackURL: '/dashboard',
+    });
+    // signIn.social redirects the browser on success; reaching here with an
+    // error means Google is not configured on the server — surface it.
+    if (error) throw new Error(error.message || 'Google sign-in is not available right now. Please sign in with email and password.');
+  };
+
+  const logout = async () => {
+    await authClient.signOut();
+    setUser(null);
+    await refetch();
+  };
+
+  return (
+    <AuthContext.Provider value={{ user, loading, login, register, loginWithGoogle, logout, refresh }}>
+      {children}
+    </AuthContext.Provider>
+  );
 }
