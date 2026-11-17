@@ -54,7 +54,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Enrich the session user from GET /auth/me (canonical role / _id / phone).
   // Falls back to the session user itself if /auth/me is unavailable.
   const refresh = useCallback(async () => {
-    const { data } = await refetch();
+    // getSession() returns the fresh session; useSession's refetch() is void.
+    const { data } = await authClient.getSession();
     const su = (data as any)?.user;
     if (!su) { setUser(null); return; }
     try {
@@ -63,7 +64,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch {
       setUser(sessionUserToAppUser(su));
     }
-  }, [refetch]);
+  }, []);
 
   useEffect(() => {
     if (isPending) return;
