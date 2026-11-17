@@ -1,0 +1,64 @@
+# SalonBook — Salon Appointment Booking Platform (Client)
+
+SalonBook is a salon appointment booking platform. Customers explore salon services, request appointments online and pay for confirmed appointments through Stripe. Admins manage services, appointments, customers and payment transactions.
+
+## Important Features
+
+- Public home page with banner, featured services (live from the API), service categories and a Why Choose Us section
+- Browse Services with search by name, category filter and price sorting (low → high / high → low)
+- Protected service details page with appointment booking (date + predefined time slots + optional message)
+- Better-Auth-style JWT authentication: email/password sign up & sign in, Google login, role-based redirect
+- Customer dashboard: overview stats, My Appointments (view details, cancel pending, Pay Now via Stripe Checkout), My Profile
+- Admin dashboard: overview stats, Manage Services (add/edit with image file upload, delete, activate/deactivate), Manage Appointments (confirm/cancel), Manage Users (block/unblock), Transactions (read-only), My Profile
+- Role-based route guards on the client, with server-side role verification on every protected API
+- Toast notifications (no `alert()`), loading states, friendly error and empty states, fully responsive design
+
+## Technology Stack
+
+- Next.js 14 (App Router) + TypeScript + React 18
+- Tailwind CSS 3
+- REST API via `fetch` (JWT in `Authorization: Bearer` header, token in `localStorage`)
+- Stripe Checkout (redirect) — payment status is updated only by the verified Stripe webhook on the server
+
+## Installation Instructions
+
+```bash
+git clone <client-repo-url>
+cd salonbook-client
+npm install
+```
+
+## How to Run the Project Locally
+
+```bash
+# 1. Copy the example env file and point it at the running server
+cp .env.example .env.local
+
+# 2. Start the development server (the API server must run on port 5000)
+npm run dev
+
+# 3. Open http://localhost:3000
+```
+
+Production build: `npm run build` then `npm start`.
+
+## Required Environment Variables (names only — never actual secret values)
+
+| Variable | Purpose |
+|---|---|
+| `NEXT_PUBLIC_API_URL` | Base URL of the SalonBook API server (e.g. `http://localhost:5000/api`) |
+
+All secrets (MongoDB URI, auth secret, Google OAuth, Stripe keys, ImgBB key) live only on the **server** — this client holds no secrets.
+
+## Live Website Link
+
+- Live site: _TODO — add after Vercel deployment_
+
+## Repository Links
+
+- Client repository: _TODO — add GitHub URL_
+- Server repository: _TODO — add GitHub URL_
+
+## Admin Credentials (for evaluation)
+
+Provided separately by the submitter — admin accounts are assigned securely and are never created through public registration.
