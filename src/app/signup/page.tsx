@@ -36,6 +36,23 @@ export default function SignUpPage() {
     finally { setBusy(false); }
   };
 
+
+  const google = async () => {
+    setBusy(true);
+    try {
+      // Demo Google sign-in (see Sign In page): sends a demo Google profile to
+      // POST /api/auth/google. Production wiring uses Google Identity Services.
+      const res = await api.post<{ token: string; user: any }>('/auth/google', {
+        email: 'demo.google@example.com', name: 'Google Demo User', image: '',
+      });
+      login(res.token, res.user);
+      toast('success', `Welcome, ${res.user.name}!`);
+      router.push('/dashboard');
+    } catch (err: any) {
+      toast('error', err?.message || 'Google sign-up is not available right now. Please sign up with email and password.');
+    } finally { setBusy(false); }
+  };
+
   return (
     <div className="mx-auto max-w-md px-4 py-14">
       <div className="rounded-2xl bg-white p-8 shadow-sm ring-1 ring-rose-100">
@@ -53,6 +70,8 @@ export default function SignUpPage() {
             <input type="url" value={image} onChange={(e) => setImage(e.target.value)} placeholder="https://…" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5" /></div>
           <button disabled={busy} className="w-full rounded-lg bg-rose-600 px-4 py-3 font-semibold text-white hover:bg-rose-700 disabled:opacity-60">{busy ? 'Creating account…' : 'Sign Up'}</button>
         </form>
+        <div className="my-5 flex items-center gap-3 text-xs text-slate-400"><span className="h-px flex-1 bg-slate-200" />or<span className="h-px flex-1 bg-slate-200" /></div>
+        <button onClick={google} disabled={busy} className="w-full rounded-lg border border-slate-300 px-4 py-3 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60">Continue with Google (demo)</button>
         <p className="mt-5 text-center text-sm text-slate-500">Already have an account? <Link href="/signin" className="font-semibold text-rose-700">Sign in</Link></p>
         <p className="mt-3 text-center text-xs text-slate-400">Admin accounts are assigned securely by the salon — public registration creates customer accounts only.</p>
       </div>
