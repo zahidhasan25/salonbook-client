@@ -27,7 +27,8 @@ export default function SignInPage() {
     setBusy(true);
     try {
       // Better Auth social sign-in redirects to Google; on success the
-      // server redirects back to /dashboard. If Google is not configured
+      // server redirects back to the client's /dashboard (absolute URL —
+      // a relative one would land on the API server instead).
       // on the server this fails gracefully with a toast.
       await loginWithGoogle();
     } catch (err: any) {

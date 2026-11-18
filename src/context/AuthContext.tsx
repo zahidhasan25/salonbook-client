@@ -113,9 +113,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const loginWithGoogle = async () => {
+    // callbackURL must be an ABSOLUTE client URL: Better Auth resolves a
+    // relative '/dashboard' against its own baseURL (the API server,
+    // localhost:5000), so Google used to land on localhost:5000/dashboard
+    // and the server answered "Route not found". window.location.origin is
+    // the client origin (localhost:3000 locally, the live domain when
+    // deployed), so this stays correct without another env var.
     const { error } = await authClient.signIn.social({
       provider: 'google',
-      callbackURL: '/dashboard',
+      callbackURL: `${window.location.origin}/dashboard`,
     });
     // signIn.social redirects the browser on success; reaching here with an
     // error means Google is not configured on the server — surface it.
