@@ -7,7 +7,7 @@ SalonBook is a salon appointment booking platform. Customers explore salon servi
 - Public home page with banner, featured services (live from the API), service categories and a Why Choose Us section
 - Browse Services with search by name, category filter and price sorting (low → high / high → low)
 - Protected service details page with appointment booking (date + predefined time slots + optional message)
-- Real Better Auth authentication: email/password sign up & sign in, Google login, role-based redirect — session-cookie based (no JWT, no token in localStorage)
+- Real Better Auth authentication: email/password sign up & sign in, Google login, role-based redirect — session-cookie based (no token stored in localStorage). JWT is also available from the server (`GET /api/auth/token`, public keys at `/api/auth/jwks`) for API clients.
 - Customer dashboard: overview stats, My Appointments (view details, cancel pending, Pay Now via Stripe Checkout), My Profile
 - Admin dashboard: overview stats, Manage Services (add/edit with image file upload, delete, activate/deactivate), Manage Appointments (confirm/cancel), Manage Users (block/unblock), Transactions (read-only), My Profile
 - Role-based route guards on the client, with server-side role verification on every protected API
@@ -23,7 +23,7 @@ SalonBook is a salon appointment booking platform. Customers explore salon servi
 ## Installation Instructions
 
 ```bash
-git clone <client-repo-url>
+git clone https://github.com/zahidhasan25/salonbook-client.git
 cd salonbook-client
 npm install
 ```
@@ -52,12 +52,22 @@ All secrets (MongoDB URI, auth secret, Google OAuth, Stripe keys, ImgBB key) liv
 
 ## Live Website Link
 
-- Live site: _TODO — add after Vercel deployment_
+- Live site: https://salonbook-client-phi.vercel.app
+- API server: https://salonbook-server-chi.vercel.app/api
+
+## Deploy on Vercel (client)
+
+1. Import the `salonbook-client` repo on Vercel (Add New → Project → Import).
+2. Framework Preset: **Next.js** (auto-detected).
+3. Environment Variable: `NEXT_PUBLIC_API_URL` = your Vercel server URL + `/api`,
+   e.g. `https://salonbook-server-chi.vercel.app/api`.
+4. Deploy. After both URLs exist, update the server's `CLIENT_URL` env var on
+   Vercel to this site's URL and redeploy the server.
 
 ## Repository Links
 
-- Client repository: _TODO — add GitHub URL_
-- Server repository: _TODO — add GitHub URL_
+- Client repository: https://github.com/zahidhasan25/salonbook-client
+- Server repository: https://github.com/zahidhasan25/salonbook-server
 
 ## Admin Credentials (for evaluation)
 
