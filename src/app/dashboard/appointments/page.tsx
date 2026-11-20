@@ -13,6 +13,10 @@ export default function AppointmentsPage() {
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState('');
   const [selected, setSelected] = useState<Appointment | null>(null);
+  // In-app cancel confirmation — replaces window.confirm, which is
+  // auto-dismissed (and invisible) in automated browsers and looks
+  // unpolished in real ones. The modal follows the page's own pattern.
+  const [cancelTarget, setCancelTarget] = useState<Appointment | null>(null);
   // Demo checkout state — only used when the server answers demo:true
   // (no Stripe key). Real Stripe checkouts redirect to Stripe instead.
   const [demoPay, setDemoPay] = useState<{ appt: Appointment; url: string; sessionId: string } | null>(null);
@@ -128,10 +132,10 @@ export default function AppointmentsPage() {
                       <button disabled={busyId === a._id} onClick={() => act(a._id, () => api.patch(`/appointments/${a._id}/status`, { status: 'confirmed' }), 'Appointment confirmed.')} className="rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-60">Confirm</button>
                     )}
                     {isAdmin && (a.status === 'pending' || a.status === 'confirmed') && (
-                      <button disabled={busyId === a._id} onClick={() => { if (window.confirm('Cancel this appointment?')) act(a._id, () => api.patch(`/appointments/${a._id}/status`, { status: 'cancelled' }), 'Appointment cancelled.'); }} className="rounded-lg bg-rose-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-60">Cancel</button>
+                      <button disabled={busyId === a._id} onClick={() => setCancelTarget(a)} className="rounded-lg bg-rose-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-60">Cancel</button>
                     )}
                     {!isAdmin && a.status === 'pending' && (
-                      <button disabled={busyId === a._id} onClick={() => { if (window.confirm('Cancel this pending appointment request?')) act(a._id, () => api.patch(`/appointments/${a._id}/cancel`, {}), 'Appointment request cancelled.'); }} className="rounded-lg bg-rose-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-60">Cancel</button>
+                      <button disabled={busyId === a._id} onClick={() => setCancelTarget(a)} className="rounded-lg bg-rose-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-60">Cancel</button>
                     )}
                     {!isAdmin && a.status === 'confirmed' && a.paymentStatus === 'unpaid' && (
                       <button disabled={busyId === a._id} onClick={() => pay(a._id)} className="rounded-lg bg-amber-500 px-3 py-2 text-sm font-semibold text-white disabled:opacity-60">{busyId === a._id ? 'Redirecting…' : 'Pay Now'}</button>
@@ -159,6 +163,23 @@ export default function AppointmentsPage() {
               {selected.message && <p className="pt-2 text-slate-600">Message: “{selected.message}”</p>}
             </dl>
             <button onClick={() => setSelected(null)} className="mt-6 w-full rounded-lg bg-slate-900 px-4 py-2.5 font-semibold text-white">Close</button>
+          </div>
+        </div>
+      )}
+      {cancelTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setCancelTarget(null)}>
+          <div className="w-full max-w-sm rounded-2xl bg-white p-6" onClick={(e) => e.stopPropagation()}>
+            <h2 className="text-lg font-bold text-slate-800">Cancel appointment?</h2>
+            <p className="mt-2 text-sm text-slate-500">
+              {isAdmin ? 'This appointment will be cancelled for the customer.' : 'Your pending appointment request will be cancelled.'}
+            </p>
+            <p className="mt-3 text-sm font-medium text-slate-700">
+              {serviceOf(cancelTarget)?.serviceName || 'Service'} · {fmtDate(cancelTarget.appointmentDate)} · {cancelTarget.timeSlot}
+            </p>
+            <div className="mt-5 flex gap-3">
+              <button onClick={() => setCancelTarget(null)} className="flex-1 rounded-lg border border-slate-300 px-4 py-2.5 font-semibold text-slate-700 hover:bg-slate-50">Keep it</button>
+              <button disabled={busyId === cancelTarget._id} onClick={() => { const t = cancelTarget; setCancelTarget(null); act(t._id, () => isAdmin ? api.patch(`/appointments/${t._id}/status`, { status: 'cancelled' }) : api.patch(`/appointments/${t._id}/cancel`, {}), isAdmin ? 'Appointment cancelled.' : 'Appointment request cancelled.'); }} className="flex-1 rounded-lg bg-rose-600 px-4 py-2.5 font-semibold text-white disabled:opacity-60">Cancel appointment</button>
+            </div>
           </div>
         </div>
       )}
