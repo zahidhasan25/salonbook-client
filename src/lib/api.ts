@@ -1,7 +1,11 @@
 // SalonBook API client — fetch wrapper for the session-cookie API.
 // Auth is a Better Auth session cookie: every request sends
 // credentials:"include" and NO Authorization header.
-export const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
+// Same-origin: Next.js proxies /api/* to the API server (see next.config.js),
+// so the API base is this origin itself and the session cookie is first-party.
+export const API_URL = typeof window === 'undefined'
+  ? (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api')
+  : '/api';
 
 export class ApiError extends Error {
   status: number;
